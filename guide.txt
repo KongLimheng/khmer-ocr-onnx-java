@@ -1,0 +1,52 @@
+ First, start the API server from /content/ocr-project:
+    cd /content/ocr-project
+    ./mvnw spring-boot:run
+
+  (Or run the packaged JAR directly: java -jar /content/ocr-project/target/ocr-project-0.0.1-SNAPSHOT.jar.)
+  Once it is listening on http://localhost:8080, you can test every endpoint from
+  src/main/java/com/ocr/project/controller/OcrController.java with curl:
+
+  ### 1. Check readiness & loaded ONNX models
+    # Actuator readiness probe (verifies detector + recognizer are loaded)
+    curl -s http://localhost:8080/actuator/health/readiness
+    
+    # Model metadata, input/output shapes, and charset size (213)
+    curl -s http://localhost:8080/api/v1.0/ocr/models
+
+  ### 2. Extract text + layout from an image (POST /api/v1.0/ocr/extract)
+
+Resume with -c (or command below):
+agy --conversation=09a08867-9e32-46f1-9d71-a0229d1378b9
+
+
+  The multipart form field name must be image (supported formats: JPEG, PNG, WEBP, BMP, TIFF):
+
+    curl -X POST http://localhost:8080/api/v1.0/ocr/extract \
+      -F "image=@/path/to/image.png"
+
+  With optional parameters from src/main/java/com/ocr/project/dto/OcrOptionsRequest.java (passed as query parameters or -F form
+  fields):
+
+    curl -X POST "http://localhost:8080/api/v1.0/ocr/extract?minRecScore=0.4&includeBlocks=false&includeLines=true" \
+      -F "image=@/path/to/image.jpg"
+
+  Available optional parameters:
+
+  • Detection: thresh, boxThresh, unclipRatio, limitSideLen, minSideLen
+  • Recognition: minRecScore, tryVertical, try180
+  • Response shaping: includeBlocks, includeLines
+
+  ### 3. Detect text boxes only (POST /api/v1.0/ocr/detect)
+
+    curl -X POST http://localhost:8080/api/v1.0/ocr/detect \
+      -F "image=@/path/to/image.png"
+
+  ### 4. Test validation / error responses (RFC 9457 ProblemDetail)
+
+    # Invalid option value -> 400 application/problem+json (VALIDATION_FAILED)
+    curl -i -X POST "http://localhost:8080/api/v1.0/ocr/extract?thresh=1.5" \
+      -F "image=@/path/to/image.png"
+
+    # Non-image file -> 415 application/problem+json (UNSUPPORTED_IMAGE_FORMAT)
+    curl -i -X POST http://localhost:8080/api/v1.0/ocr/extract \
+      -F "image=@/content/ocr-project/pom.xml"

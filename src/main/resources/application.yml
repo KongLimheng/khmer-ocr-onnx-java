@@ -1,0 +1,79 @@
+spring:
+  application:
+    name: ocr-project
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  mvc:
+    problemdetails:
+      enabled: true
+    apiversion:
+      supported:
+        - "1.0"
+      default: "1.0"
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
+
+server:
+  shutdown: graceful
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,ocrModels
+      show-details: when_authorized
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    filter: true
+    display-request-duration: true
+  packages-to-scan:
+    - com.ocr.project.controller
+  paths-to-match:
+    - /api/**
+
+ocr:
+  models:
+    detector-path: ${OCR_DET_MODEL_PATH:./det.onnx}
+    recognizer-path: ${OCR_REC_MODEL_PATH:./rec.onnx}
+    dict-resource: classpath:ocr/khmer_dict_v3.txt
+    intra-op-threads: 0
+    inter-op-threads: 0
+  detector:
+    limit-side-len: 1280
+    min-side-len: 736
+    thresh: 0.3
+    box-thresh: 0.5
+    unclip-ratio: 1.5
+    max-candidates: 1000
+    score-mode: slow
+    dilate: false
+  recognizer:
+    base-height: 48
+    max-ratio: 20
+    crop-pad-x: 0.1
+    crop-pad-y: 0.16
+    min-rec-score: 0.5
+    batch-size: 32
+    try-vertical: true
+    try-180: false
+    normalize-output: true
+  limits:
+    max-image-bytes: 20971520
+    max-image-pixels: 64000000
+    max-side-pixels: 12000

@@ -1,0 +1,10 @@
+# Keep the build context minimal and reproducible.
+**
+!pom.xml
+!mvnw
+!.mvn/
+!.mvn/**
+!src/
+!src/**
+!det.onnx
+!rec.onnx

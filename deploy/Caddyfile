@@ -1,0 +1,27 @@
+{$OCR_DOMAIN:localhost} {
+	encode zstd gzip
+
+	request_body {
+		max_size 30MB
+	}
+
+	reverse_proxy ocr-api:8080 {
+		health_uri /actuator/health/readiness
+		health_port 8081
+		health_interval 15s
+		health_timeout 5s
+	}
+
+	log {
+		output stdout
+		format console
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}
